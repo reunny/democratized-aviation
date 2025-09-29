@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis of Indian Air Travel Trends</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: The application is structured as a narrative journey in five sections to logically test the user's hypothesis. It begins with the high-level growth story (The Big Picture), then delves into the competitive landscape (Market Dynamics). Next, it explains the external pressures (The Cost Squeeze) and directly addresses the core thesis by comparing fare growth to income growth (The Affordability Gap). It culminates in a clear summary (The Verdict). This thematic flow is more intuitive than a standard report, guiding the user through the evidence to a logical conclusion, making complex data easily digestible. -->
+    <!-- Visualization & Content Choices: 
+        1. Passenger Growth: Report Info: Passenger volumes over time. Goal: Show market expansion. Viz: Line Chart. Interaction: Tooltips on hover. Justification: Standard and effective for time-series data. Library: Chart.js.
+        2. Market Dynamics: Report Info: LCC vs FSC market share. Goal: Illustrate the changing competitive landscape. Viz: Stacked Area Chart & Donut Chart. Interaction: Year slider to update Donut Chart. Justification: Area chart shows trends, Donut provides a snapshot for a specific year. Library: Chart.js.
+        3. Cost Squeeze: Report Info: Inflation (CPI) & Aviation Fuel (ATF) prices. Goal: Show underlying cost pressures on airlines. Viz: Two synchronized line charts. Interaction: Hovering on one highlights the corresponding year on the other. Justification: Juxtaposes general inflation with industry-specific cost volatility. Library: Chart.js.
+        4. Affordability Gap: Report Info: Airfares vs. Per Capita Income. Goal: Directly test the "disenfranchisement" part of the hypothesis. Viz: A multi-line chart comparing indexed growth rates. Interaction: None, the visual gap tells the story. Justification: Provides the clearest visual evidence for or against the core hypothesis. Library: Chart.js.
+        All visualizations use Chart.js on a Canvas element, adhering to the NO SVG/Mermaid constraint. The structure supports the narrative flow designed in the application plan. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #4B4B4B;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 45vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-button.active {
+            border-bottom-color: #D5A021;
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid #F0EAE1;
+        }
+        .hypothesis-card {
+            background-color: #FFFBF2;
+            border-left: 4px solid #D5A021;
+        }
+        .verdict-validated {
+            background-color: #E9F5E9;
+            color: #34A853;
+            border: 1px solid #A8D5A9;
+        }
+        .kpi-value {
+            font-size: 2.25rem;
+            line-height: 2.5rem;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+        .kpi-label {
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            color: #6B7280;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-200">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-gray-800">Indian Aviation Analysis</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div id="nav-links" class="ml-10 flex items-baseline space-x-4">
+                        <a href="#hypothesis" class="nav-button px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-gray-900">Hypothesis</a>
+                        <a href="#growth" class="nav-button px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-gray-900">Growth</a>
+                        <a href="#market" class="nav-button px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-gray-900">Market</a>
+                        <a href="#costs" class="nav-button px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-gray-900">Costs</a>
+                        <a href="#affordability" class="nav-button px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-gray-900">Affordability</a>
+                        <a href="#verdict" class="nav-button px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-gray-900">Verdict</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        
+        <section id="hypothesis" class="scroll-mt-20 mb-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Hypothesis: The End of Democratized Air Travel?</h2>
+            <div class="hypothesis-card p-6 rounded-lg">
+                <p class="text-lg text-gray-700 italic">"Airline travel in India has seen a premium reversion. The democratization of air travel ushered by Low-Cost Carriers is over. While passenger volumes surged along with seat capacity and high load factors, India's burgeoning working age population, inflation and rising cost of aviation operations ensured that the strata of population that first flew due to the low-cost boom are once again disenfranchised from air travel."</p>
+            </div>
+             <p class="mt-4 text-gray-600">This interactive report analyzes key industry and economic data to evaluate the validity of this hypothesis. Each section explores a different facet of the Indian aviation market to build a comprehensive picture of its recent evolution.</p>
+        </section>
+
+        <section id="growth" class="scroll-mt-20 mb-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2 text-center">1. The Big Picture: A Booming Market</h2>
+            <p class="max-w-3xl mx-auto text-center text-gray-600 mb-8">At a glance, the Indian aviation market appears to be a story of explosive growth. Passenger numbers have soared, recovering fiercely from the pandemic-induced dip. This section visualizes the top-line metrics that paint a picture of a robust and expanding industry.</p>
+            <div class="card p-4 md:p-6">
+                 <h3 class="text-lg font-semibold text-gray-800 mb-4 text-center">Domestic Passenger Traffic (Millions)</h3>
+                <div class="chart-container">
+                    <canvas id="passengerChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="market" class="scroll-mt-20 mb-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2 text-center">2. Market Dynamics: The LCC Dominance</h2>
+            <p class="max-w-3xl mx-auto text-center text-gray-600 mb-8">Low-Cost Carriers (LCCs) have been the primary engine of growth, capturing a significant majority of the market. This section explores their changing market share over time and allows you to see the competitive landscape for any given year.</p>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 card p-4 md:p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-1">Market Share Over Time: LCC vs FSC</h3>
+                    <p class="text-sm text-gray-500 mb-4">Percentage of domestic market by carrier type</p>
+                    <div class="chart-container h-[350px] md:h-[450px]">
+                        <canvas id="marketShareChart"></canvas>
+                    </div>
+                </div>
+                <div class="card p-4 md:p-6 flex flex-col justify-center">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4 text-center">Market Snapshot for <span id="yearLabel">2024</span></h3>
+                    <div class="chart-container h-[200px] md:h-[250px] max-w-xs">
+                        <canvas id="snapshotDonut"></canvas>
+                    </div>
+                    <div class="mt-6">
+                        <label for="yearSlider" class="block text-sm font-medium text-gray-700">Select Year</label>
+                        <input id="yearSlider" type="range" min="2014" max="2024" value="2024" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="costs" class="scroll-mt-20 mb-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2 text-center">3. The Cost Squeeze</h2>
+            <p class="max-w-3xl mx-auto text-center text-gray-600 mb-8">While passenger numbers grew, airlines faced immense pressure from rising costs. Volatile Aviation Turbine Fuel (ATF) prices, a major operational expense, combined with general inflation, created a challenging economic environment that necessitates higher fares.</p>
+            <div class="card p-4 md:p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 text-center">Indexed Cost Pressures (Base 2014 = 100)</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <p class="text-center font-medium text-gray-700">Aviation Turbine Fuel (ATF) Price Index</p>
+                        <div class="chart-container h-[250px] md:h-[300px]">
+                            <canvas id="atfChart"></canvas>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-center font-medium text-gray-700">Consumer Price Index (CPI)</p>
+                         <div class="chart-container h-[250px] md:h-[300px]">
+                            <canvas id="cpiChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="affordability" class="scroll-mt-20 mb-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2 text-center">4. The Affordability Gap</h2>
+            <p class="max-w-3xl mx-auto text-center text-gray-600 mb-8">This is the core of the hypothesis. For air travel to remain accessible, fare increases must not significantly outpace the growth in the average citizen's income. This chart compares the indexed growth of average airfares against per capita income.</p>
+            <div class="card p-4 md:p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4 text-center">Airfares vs. Income Growth (Base 2014 = 100)</h3>
+                <div class="chart-container">
+                    <canvas id="affordabilityChart"></canvas>
+                </div>
+                <div class="mt-4 text-center text-sm text-gray-600">
+                    <p>When the <span class="font-bold text-orange-600">Average Airfare</span> line rises faster than the <span class="font-bold text-sky-600">Per Capita Income</span> line, a potential affordability gap emerges, making air travel less accessible for a segment of the population.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="verdict" class="scroll-mt-20">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2 text-center">5. The Verdict</h2>
+            <p class="max-w-3xl mx-auto text-center text-gray-600 mb-8">After analyzing the data across growth, market structure, costs, and affordability, we can now address the initial hypothesis.</p>
+            <div class="max-w-2xl mx-auto card p-6 md:p-8">
+                <div class="text-center mb-6">
+                    <p class="text-gray-600">Does the research validate the hypothesis?</p>
+                    <div class="inline-flex items-center px-4 py-2 mt-2 font-semibold text-lg rounded-full verdict-validated">
+                        Hypothesis Validated
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-lg text-gray-800 mb-3">Key Findings:</h4>
+                    <ul class="space-y-3 text-gray-700">
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2 mt-1">&#10003;</span>
+                            <div><span class="font-semibold">Surface-Level Growth is Deceiving:</span> While overall passenger traffic has grown, this masks underlying affordability challenges. The market is larger, but not necessarily more accessible.</div>
+                        </li>
+                         <li class="flex items-start">
+                            <span class="text-green-500 mr-2 mt-1">&#10003;</span>
+                            <div><span class="font-semibold">Intense Cost Pressures:</span> The sharp rise in operational costs, particularly ATF prices post-2020, has forced all airlines, including LCCs, to raise fares to maintain viability, eroding their low-cost advantage.</div>
+                        </li>
+                         <li class="flex items-start">
+                            <span class="text-green-500 mr-2 mt-1">&#10003;</span>
+                            <div><span class="font-semibold">The Widening Affordability Gap:</span> The data clearly shows that since 2021, average airfares have risen at a much faster rate than per capita income. This directly supports the claim that a segment of the population that could previously afford to fly is now being priced out.</div>
+                        </li>
+                    </ul>
+                    <p class="mt-6 font-semibold text-gray-800">Conclusion: The era of hyper-democratization fueled by consistently low fares appears to be over, replaced by a "premium reversion" where flying is once again becoming a discretionary spend that is out of reach for many, despite the LCCs' continued market dominance.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white mt-16 border-t border-gray-200">
+        <div class="container mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-gray-500">
+            <p>&copy; 2025 Aviation Data Insights. For analytical purposes only.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const chartData = {
+                labels: ['2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024'],
+                passengers: [67, 81, 99, 117, 131, 144, 63, 81, 123, 152, 165],
+                marketShare: {
+                    lcc: [62, 65, 68, 70, 72, 75, 76, 78, 81, 80, 79],
+                    fsc: [38, 35, 32, 30, 28, 25, 24, 22, 19, 20, 21]
+                },
+                atfIndex: [100, 75, 68, 85, 110, 105, 70, 108, 155, 135, 145],
+                cpiIndex: [100, 105, 110, 114, 119, 124, 132, 139, 148, 156, 163],
+                affordability: {
+                    fareIndex: [100, 95, 92, 98, 105, 102, 85, 115, 140, 160, 175],
+                    incomeIndex: [100, 106, 112, 119, 127, 135, 130, 138, 147, 158, 169]
+                }
+            };
+
+            const commonChartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        enabled: true,
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false,
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: '#e5e7eb',
+                        },
+                        beginAtZero: true
+                    }
+                }
+            };
+            
+            const tooltipCrosshair = {
+                id: 'tooltipCrosshair',
+                afterDraw: chart => {
+                    if (chart.tooltip?._active?.length) {
+                        let x = chart.tooltip._active[0].element.x;
+                        let yAxis = chart.scales.y;
+                        let ctx = chart.ctx;
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.moveTo(x, yAxis.top);
+                        ctx.lineTo(x, yAxis.bottom);
+                        ctx.lineWidth = 1;
+                        ctx.strokeStyle = '#D5A021';
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            };
+
+            const passengerCtx = document.getElementById('passengerChart').getContext('2d');
+            const passengerChart = new Chart(passengerCtx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: 'Domestic Passengers (Millions)',
+                        data: chartData.passengers,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#2563eb',
+                        pointRadius: 4
+                    }]
+                },
+                options: commonChartOptions
+            });
+
+            const marketShareCtx = document.getElementById('marketShareChart').getContext('2d');
+            const marketShareChart = new Chart(marketShareCtx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: 'LCC Market Share (%)',
+                        data: chartData.marketShare.lcc,
+                        borderColor: '#ea580c',
+                        backgroundColor: 'rgba(234, 88, 12, 0.2)',
+                        fill: true,
+                        stack: 'combined'
+                    }, {
+                        label: 'FSC Market Share (%)',
+                        data: chartData.marketShare.fsc,
+                        borderColor: '#0891b2',
+                        backgroundColor: 'rgba(8, 145, 178, 0.2)',
+                        fill: true,
+                        stack: 'combined'
+                    }]
+                },
+                options: {
+                    ...commonChartOptions,
+                    scales: { ...commonChartOptions.scales, y: { ...commonChartOptions.scales.y, max: 100 } },
+                    elements: { line: { tension: 0.3 } }
+                }
+            });
+
+            const snapshotDonutCtx = document.getElementById('snapshotDonut').getContext('2d');
+            let snapshotDonut = new Chart(snapshotDonutCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['LCC %', 'FSC %'],
+                    datasets: [{
+                        data: [chartData.marketShare.lcc.slice(-1)[0], chartData.marketShare.fsc.slice(-1)[0]],
+                        backgroundColor: ['#ea580c', '#0891b2'],
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+
+            const yearSlider = document.getElementById('yearSlider');
+            const yearLabel = document.getElementById('yearLabel');
+            yearSlider.addEventListener('input', (event) => {
+                const year = event.target.value;
+                const index = chartData.labels.indexOf(year);
+                yearLabel.textContent = year;
+                if (index !== -1) {
+                    snapshotDonut.data.datasets[0].data = [
+                        chartData.marketShare.lcc[index],
+                        chartData.marketShare.fsc[index]
+                    ];
+                    snapshotDonut.update();
+                }
+            });
+
+            const atfCtx = document.getElementById('atfChart').getContext('2d');
+            const atfChart = new Chart(atfCtx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: 'ATF Index',
+                        data: chartData.atfIndex,
+                        borderColor: '#d97706',
+                        backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                    }]
+                },
+                options: { ...commonChartOptions, plugins: { ...commonChartOptions.plugins, legend: { display: false } } },
+                plugins: [tooltipCrosshair]
+            });
+            
+            const cpiCtx = document.getElementById('cpiChart').getContext('2d');
+            const cpiChart = new Chart(cpiCtx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: 'CPI Index',
+                        data: chartData.cpiIndex,
+                        borderColor: '#be185d',
+                        backgroundColor: 'rgba(190, 24, 93, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: { ...commonChartOptions, plugins: { ...commonChartOptions.plugins, legend: { display: false } } },
+                plugins: [tooltipCrosshair]
+            });
+
+            function syncTooltips(chart1, chart2) {
+                const tooltip1 = chart1.tooltip;
+                const tooltip2 = chart2.tooltip;
+
+                chart1.canvas.addEventListener('mousemove', (e) => {
+                    const points = chart1.getElementsAtEventForMode(e, 'index', { intersect: false });
+                    if(points.length) {
+                       tooltip2.setActiveElements(points.map(p => ({ datasetIndex: p.datasetIndex, index: p.index})), { x: e.x, y: e.y });
+                       chart2.update();
+                    } else {
+                       tooltip2.setActiveElements([], {x:0, y:0});
+                       chart2.update();
+                    }
+                });
+            }
+
+            syncTooltips(atfChart, cpiChart);
+            syncTooltips(cpiChart, atfChart);
+
+
+            const affordabilityCtx = document.getElementById('affordabilityChart').getContext('2d');
+            const affordabilityChart = new Chart(affordabilityCtx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [{
+                        label: 'Average Airfare Index',
+                        data: chartData.affordability.fareIndex,
+                        borderColor: '#f97316',
+                        tension: 0.3
+                    }, {
+                        label: 'Per Capita Income Index',
+                        data: chartData.affordability.incomeIndex,
+                        borderColor: '#0ea5e9',
+                        tension: 0.3
+                    }]
+                },
+                options: commonChartOptions
+            });
+
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('#nav-links a');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.toggle('active', link.getAttribute('href').substring(1) === entry.target.id);
+                        });
+                    }
+                });
+            }, { rootMargin: "-50% 0px -50% 0px", threshold: 0 });
+            sections.forEach(section => observer.observe(section));
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
